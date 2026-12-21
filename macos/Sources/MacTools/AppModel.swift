@@ -6,10 +6,13 @@ import Foundation
 @MainActor
 public final class AppModel: ObservableObject {
     @Published public private(set) var phase: SessionPhase = .idle
-    @Published public var statusText: String = "Ready. Text only until a model connection is configured."
+    @Published public var statusText: String = "Ready."
     @Published public private(set) var lastResult: ToolResult?
     @Published public var goalText: String = ""
     @Published public private(set) var transcript: [String] = []
+    @Published public private(set) var userDraft: String = ""
+    @Published public private(set) var assistantDraft: String = ""
+    @Published public private(set) var totalUsage = Usage()
     @Published public private(set) var permissions = PermissionSnapshot()
     @Published public private(set) var capabilities: CapabilityMatrix
     @Published public var preferences: DesktopPreferences {
@@ -57,11 +60,17 @@ public final class AppModel: ObservableObject {
     }()
     private let hotKey = GlobalHotKey()
     private var highlightTask: Task<Void, Never>?
+    private let apiKeyStore: ApiKeyStore
+    private let audio = MacAudioEngine()
+    private var liveSession: LiveSession?
+    private var micForwardTask: Task<Void, Never>?
+    private var statusShowsToolResult = false
 
     private let preferencesKey = "MaxOSDesktopPreferences"
     private let stopShortcutKey = "MaxOSStopShortcut"
 
-    public init() {
+    public init(apiKeyStore: ApiKeyStore = KeychainApiKeyStore()) {
+        self.apiKeyStore = apiKeyStore
         let defaults = UserDefaults.standard
         let loadedPreferences: DesktopPreferences
         if let data = defaults.data(forKey: preferencesKey),
@@ -81,9 +90,14 @@ public final class AppModel: ObservableObject {
         self.stopShortcut = loadedShortcut
         let snapshot = PermissionCenter().snapshot()
         self.permissions = snapshot
+        let hasKey = (try? apiKeyStore.loadKey()) != nil
+        self.modelConfigured = hasKey
+        self.statusText = hasKey
+            ? "Model key loaded from Keychain. Type a goal or start a voice session."
+            : "No model key yet. Add your voice service API key in Settings."
         self.capabilities = CapabilityMatrix.evaluate(
             permissions: snapshot,
-            modelConfigured: false,
+            modelConfigured: hasKey,
             playwrightHelperAvailable: false,
             controlMode: loadedPreferences.controlMode
         )
@@ -91,6 +105,192 @@ public final class AppModel: ObservableObject {
 
         installHotKey()
         refreshPermissions()
+        audio.setGain(loadedPreferences.voiceGain)
+        startMicForwarding()
+    }
+
+    // MARK: Model connection
+
+    @discardableResult
+    public func saveModelKey(_ raw: String) -> String? {
+        do {
+            let normalized = try ApiKey.normalize(raw)
+            try apiKeyStore.saveKey(normalized)
+            modelConfigured = true
+            refreshCapabilities()
+            statusText = "Voice service key saved in Keychain. Type a goal to connect."
+            return nil
+        } catch {
+            let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            statusText = message
+            return message
+        }
+    }
+
+    public func clearModelKey() {
+        do {
+            try apiKeyStore.deleteKey()
+        } catch {
+            statusText = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            return
+        }
+        closeLiveSession()
+        audio.stop()
+        modelConfigured = false
+        refreshCapabilities()
+        phase = .idle
+        statusText = "Voice service key removed from Keychain."
+    }
+
+    private func makeBackend() -> GeminiLiveTransport? {
+        guard let key = try? apiKeyStore.loadKey() else { return nil }
+        let voice = DesktopVoice.named(preferences.voiceName)
+        let config = LiveConfig(
+            model: LiveConfig.defaultModel,
+            voices: voice.providerVoiceIds,
+            thinkingLevel: "MINIMAL",
+            googleSearch: true,
+            systemInstruction: buildSystemInstruction(voice: voice),
+            functionDeclarations: registry?.declarations() ?? []
+        )
+        return GeminiLiveTransport(apiKey: key, config: config)
+    }
+
+    private func buildSystemInstruction(voice: DesktopVoice) -> String {
+        let notes = preferences.customInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
+        return DesktopInstructions.build(InstructionInput(
+            enabledTools: registry?.enabledToolNames() ?? [],
+            capabilities: capabilities,
+            controlMode: preferences.controlMode,
+            voiceName: voice.name,
+            notes: notes.isEmpty ? [] : [notes]
+        ))
+    }
+
+    private func startAudioForSession() {
+        audio.setGain(preferences.voiceGain)
+        do {
+            try audio.startPlayback()
+        } catch {
+            return
+        }
+        if permissions.microphone {
+            try? audio.startCapture()
+        }
+    }
+
+    private func startMicForwarding() {
+        micForwardTask?.cancel()
+        micForwardTask = Task { [weak self] in
+            guard let self else { return }
+            for await frame in self.audio.micFrames {
+                guard !Task.isCancelled else { break }
+                self.liveSession?.sendAudio(frame)
+            }
+        }
+    }
+
+    private func closeLiveSession() {
+        guard let session = liveSession else { return }
+        liveSession = nil
+        session.onEvent = nil
+        session.close()
+        assistantDraft = ""
+        userDraft = ""
+    }
+
+    private func handleLiveEvent(_ event: AgentSessionEvent) {
+        switch event {
+        case .connecting:
+            phase = .working
+            statusShowsToolResult = false
+            statusText = "Connecting to the voice model…"
+
+        case .listening:
+            phase = .listening
+            if statusShowsToolResult {
+                statusShowsToolResult = false
+            } else {
+                statusText = "Connected. Speak or type a goal."
+            }
+
+        case .working:
+            phase = .working
+
+        case .reconnecting:
+            audio.flush()
+            phase = .working
+            statusShowsToolResult = false
+            statusText = "Connection lost. Reconnecting…"
+
+        case let .reconnected(resumed):
+            phase = .listening
+            statusText = resumed ? "Reconnected." : "Reconnected with a fresh conversation."
+
+        case let .audio(pcm):
+            if phase != .paused && phase != .takenOver {
+                audio.play(pcm)
+            }
+
+        case let .userDraft(text):
+            userDraft = text
+
+        case let .assistantDraft(text):
+            assistantDraft = text
+
+        case let .transcriptLine(speaker, text):
+            appendTranscript(speaker == .you ? "You: \(text)" : "Max: \(text)")
+            if speaker == .you {
+                userDraft = ""
+            } else {
+                assistantDraft = ""
+            }
+
+        case .interrupted:
+            audio.flush()
+            userDraft = ""
+            assistantDraft = ""
+            if phase != .takenOver && phase != .paused { phase = .listening }
+            statusShowsToolResult = false
+            statusText = "Interrupted."
+
+        case .turnComplete:
+            userDraft = ""
+            assistantDraft = ""
+            if phase != .paused && phase != .takenOver {
+                phase = .listening
+                statusShowsToolResult = false
+                statusText = "Connected. Speak or type a goal."
+            }
+
+        case let .toolResult(result):
+            lastResult = result
+            statusShowsToolResult = true
+            statusText = result.summary
+
+        case let .usage(usage):
+            totalUsage = totalUsage + usage
+
+        case let .closed(reason, error):
+            audio.stop()
+            liveSession = nil
+            userDraft = ""
+            assistantDraft = ""
+            phase = .idle
+            statusShowsToolResult = false
+            if error {
+                statusText = reason ?? "Connection closed."
+            } else if let reason, !reason.isEmpty {
+                statusText = reason
+            } else {
+                statusText = "Session ended."
+            }
+        }
+    }
+
+    private func appendTranscript(_ line: String) {
+        transcript.append(line)
+        if transcript.count > 40 { transcript.removeFirst(transcript.count - 40) }
     }
 
     // MARK: Preferences
@@ -105,6 +305,7 @@ public final class AppModel: ObservableObject {
         var copy = preferences
         change(&copy)
         preferences = copy.normalized()
+        audio.setGain(preferences.voiceGain)
         refreshCapabilities()
     }
 
@@ -156,6 +357,9 @@ public final class AppModel: ObservableObject {
             _ = await self.permissionCenter.requestMicrophone()
             await MainActor.run {
                 self.refreshPermissions()
+                if self.permissions.microphone, self.liveSession != nil {
+                    try? self.audio.startCapture()
+                }
                 self.statusText = "Microphone is \(self.permissions.microphone ? "on" : "still off")."
             }
         }
@@ -170,18 +374,52 @@ public final class AppModel: ObservableObject {
     public func submitTypedGoal() {
         let trimmed = goalText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        transcript.append("You: \(trimmed)")
-        if transcript.count > 40 { transcript.removeFirst(transcript.count - 40) }
+        guard modelConfigured else {
+            statusText = "Add your voice service API key in Settings, then send the goal again."
+            return
+        }
+        if let session = liveSession {
+            goalText = ""
+            let wasSuspended = phase == .paused || phase == .takenOver
+            if phase == .takenOver {
+                self.session.resumeAfterTakeover()
+            } else if phase == .paused {
+                self.session.startListening()
+            }
+            if wasSuspended {
+                audio.setGain(preferences.voiceGain)
+                try? audio.startPlayback()
+                if permissions.microphone {
+                    try? audio.startCapture()
+                }
+            }
+            session.send(trimmed)
+            return
+        }
+        guard let backend = makeBackend(), let registry else {
+            statusText = "Model tools are unavailable."
+            return
+        }
         goalText = ""
-        if modelConfigured {
-            statusText = "Goal captured. Connecting the live transport lands in M3."
-        } else {
-            statusText = "Typed goal captured. Model transport is not connected yet (M3)."
+        let session = LiveSession(backend: backend, registry: registry)
+        session.onEvent = { [weak self] event in self?.handleLiveEvent(event) }
+        liveSession = session
+        startAudioForSession()
+        Task { [weak session] in
+            guard let session else { return }
+            do {
+                try await session.start(firstMessage: trimmed)
+            } catch {
+                // The session already reported the failure through `.closed`.
+            }
         }
     }
 
     public func pause() {
         session.pause()
+        liveSession?.pause()
+        audio.flush()
+        audio.stopCapture()
         overlay.dismiss()
         phase = .paused
         statusText = "Paused. Holds and pending callbacks were released."
@@ -189,6 +427,9 @@ public final class AppModel: ObservableObject {
 
     public func takeOver() {
         _ = session.takeOver()
+        liveSession?.takeOver()
+        audio.flush()
+        audio.stopCapture()
         broker.invalidateAll()
         overlay.dismiss()
         highlightTask?.cancel()
@@ -201,6 +442,12 @@ public final class AppModel: ObservableObject {
     public func resumeAfterTakeover() {
         session.resumeAfterTakeover()
         refreshPermissions()
+        if let liveSession {
+            liveSession.resumeAfterTakeover()
+            if permissions.microphone {
+                try? audio.startCapture()
+            }
+        }
         phase = .listening
         statusText = "Ready again. Max will observe afresh before acting."
     }
@@ -212,15 +459,18 @@ public final class AppModel: ObservableObject {
         isHighlighting = false
         overlay.dismiss()
         broker.invalidateAll()
+        closeLiveSession()
+        audio.stop()
         let report = session.stop()
         phase = .idle
         statusText = report.summary
-        transcript.append("Stopped.")
-        if transcript.count > 40 { transcript.removeFirst(transcript.count - 40) }
+        appendTranscript("Stopped.")
     }
 
     public func endSession() {
         let report = session.end()
+        closeLiveSession()
+        audio.stop()
         broker.invalidateAll()
         overlay.dismiss()
         phase = .idle
@@ -246,8 +496,7 @@ public final class AppModel: ObservableObject {
                 self.isHighlighting = false
                 self.lastResult = result
                 self.statusText = result.summary
-                self.transcript.append("Max: \(result.summary)")
-                if self.transcript.count > 40 { self.transcript.removeFirst(self.transcript.count - 40) }
+                self.appendTranscript("Max: \(result.summary)")
             }
         }
     }
@@ -314,8 +563,7 @@ public final class AppModel: ObservableObject {
     public func record(_ result: ToolResult) {
         lastResult = result
         statusText = result.summary
-        transcript.append("Max: \(result.summary)")
-        if transcript.count > 40 { transcript.removeFirst(transcript.count - 40) }
+        appendTranscript("Max: \(result.summary)")
     }
 
     public func localStopResult() -> ToolResult {

@@ -8,6 +8,8 @@
 	<string>Max</string>
 	<key>CFBundleExecutable</key>
 	<string>MaxOS</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.maxos.mac</string>
 	<key>CFBundleInfoDictionaryVersion</key>

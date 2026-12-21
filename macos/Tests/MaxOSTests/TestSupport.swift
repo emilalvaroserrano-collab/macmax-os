@@ -68,5 +68,6 @@ enum TestCatalog {
         + HighlightTests.tests
         + AuthorizationTests.tests
         + SessionTests.tests
+        + ModelConnectionTests.tests
         + ContractFixtureTests.tests
 }

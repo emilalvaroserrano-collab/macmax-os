@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bg" cx="54" cy="54" r="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF8A3D" stop-opacity="0.28"/>
+      <stop offset="0.55" stop-color="#E2557A" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#0B0C0E" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb" cx="54" cy="54" r="21" fx="46.5" fy="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF1DD"/>
+      <stop offset="0.22" stop-color="#FFC48A"/>
+      <stop offset="0.55" stop-color="#FF8A3D"/>
+      <stop offset="0.8" stop-color="#E2557A"/>
+      <stop offset="0.94" stop-color="#8A3FA0"/>
+      <stop offset="1" stop-color="#3A1A55"/>
+    </radialGradient>
+    <radialGradient id="hi" cx="47" cy="45.5" r="7" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="28" y1="28" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFC48A"/>
+      <stop offset="0.35" stop-color="#FF8A3D"/>
+      <stop offset="0.7" stop-color="#D9468F"/>
+      <stop offset="1" stop-color="#8A3FA0"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" fill="#0B0C0E"/>
+  <rect width="108" height="108" fill="url(#bg)"/>
+  <circle cx="54" cy="54" r="21" fill="url(#orb)"/>
+  <circle cx="54" cy="54" r="21" fill="url(#hi)"/>
+  <path d="M 77.56 43.01 A 26 26 0 1 1 64.99 30.44" fill="none" stroke="url(#rim)" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="72.38" cy="35.62" r="2.6" fill="#FF8A3D"/>
+</svg>

@@ -3,7 +3,7 @@
 Native Swift port of Max OS ("Computer Use") for macOS, living beside the Android app in
 `app/`. The Android sources are untouched by this package.
 
-This first PR covers **M0.1 contracts + M0.2 app shell**:
+This package covers **M0.1 contracts + M0.2 app shell + the M3 model connection**:
 
 - Frozen tool/session contracts (`ToolCall`, `ToolResult`, statuses, `DesktopController`,
   `InputLease`, observation and target models).
@@ -16,8 +16,12 @@ This first PR covers **M0.1 contracts + M0.2 app shell**:
 - A menu-bar app with a floating orb, typed goal input, permissions/settings, local
   Stop/Pause/Take Over, and a **read-only Finder highlight** (no focus change, no click,
   no typing, no file access).
+- A live Gemini Live 1 model connection: Keychain-stored API key, BidiGenerateContent
+  WebSocket transport with reconnect/goAway handling, typed turns, transcripts and tool
+  calls routed through `ToolRegistry`, plus optional 16 kHz mic capture and 24 kHz voice
+  playback through AVAudioEngine.
 
-Desktop input, voice, browser automation and app control are deliberately **disabled** until
+Desktop input, browser automation and app control are deliberately **disabled** until
 their milestones land behind tests.
 
 ## Requirements
@@ -41,6 +45,17 @@ open .build/Max.app
 The app is a menu-bar app (`LSUIElement`). The orb sits on the right of the main screen;
 click it or the menu-bar icon to open the Max panel.
 
+## Model connection
+
+Open **Settings** in the Max panel and paste your Gemini API key under **Model
+connection**. The key is stored in the macOS Keychain (`com.maxos.mac.model`) and sent only
+as the `x-goog-api-key` request header — never in a URL, preference file or log. Typed goals
+start a live session; after connecting, microphone frames (when allowed) stream at 16 kHz
+mono PCM16 and replies play at 24 kHz. Interruptions flush playback immediately; Pause,
+Take Over and local Stop suspend input and cancel pending tool calls. A dropped connection
+reconnects with backoff using the server's resumption handle and falls back down the voice
+list if the service rejects a voice.
+
 ## Toolchain notes
 
 - `xcodebuild`, XCTest and Swift Testing are unavailable while the installed Xcode license
@@ -57,9 +72,10 @@ macos/
   Package.swift
   Sources/AgentCore/     contracts, models, lease validation, element index, manifest,
                          tool registry, prompt builder, preferences, capabilities,
-                         authorization broker, session control, fake desktop
+                         authorization broker, session control, fake desktop,
+                         LiveWireCodec, GeminiLiveTransport, LiveSession, ApiKeyStore
   Sources/MacTools/      permissions, AX observer, Finder highlight, highlight overlay,
-                         coordinate transforms, global hotkey, app model
+                         coordinate transforms, global hotkey, app model, MacAudioEngine
   Sources/MaxOS/         menu-bar/floating-orb app shell and SwiftUI panels
   Tests/MaxOSTests/      executable test runner and contract tests
   contracts/             JSON schemas, fixtures and the generated tool manifest
@@ -74,7 +90,10 @@ macos/
 - `DesktopController` is `observe`, `resolve`, `perform(under lease)`, `verify`, `stop`.
 - `LiveBackend` freezes the transport method set (`connect`, `sendAudio`, `sendText`,
   `sendImage`, `sendToolResponse`, `retryNow`, `close`) and the `LiveEvent` cases, mirroring
-  the Android transport contract. No live transport is implemented yet.
+  the Android transport contract. `GeminiLiveTransport` implements it over the
+  BidiGenerateContent WebSocket using `LiveWireCodec` and the captured `docs/wire/` frames;
+  `LiveSession` turns `LiveEvent`s into typed turns, transcripts and `ToolRegistry`
+  dispatches, with pause, takeover, duplicate-call blocking and reconnect context.
 - `InputLease` binds one action to a task revision, observation generation, bundle ID,
   PID, window token, display transform, target fingerprint, document identity and browser
   context/tab/frame/origin. It is invalidated by user input, geometry changes, document or
@@ -105,7 +124,7 @@ python3 scripts/generate_tool_manifest.py --check  # fail if either output is st
 
 ## Verification
 
-`swift run MaxOSTests` currently runs 90 tests covering:
+`swift run MaxOSTests` currently runs 106 tests covering:
 
 - stale TextEdit window A→B and browser tab 1→2 rejection with zero input dispatched;
 - lease invalidation reasons (revision, cancel, takeover, pause, expiry, generation,
@@ -116,7 +135,11 @@ python3 scripts/generate_tool_manifest.py --check  # fail if either output is st
 - prompt snapshot: no Android navigation tokens and no unavailable tools;
 - capability gating, coordinate transforms (Retina, negative origins, rotation),
   highlight geometry, 30-second authorization holds and local Stop semantics;
-- contract fixture round-trips for tool calls/results, observations and leases.
+- contract fixture round-trips for tool calls/results, observations and leases;
+- model connection: API-key validation, setup header/payload and timeout, fatal key
+  refusal, voice fallback, resumed reconnect/handover/retry-now, captured wire fixtures,
+  typed goals, tool dispatch/duplicates, cancellation, takeover/pause and reconnect
+  context.
 
 ## Manual check: Finder highlight
 

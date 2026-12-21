@@ -32,7 +32,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func installStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "waveform.circle", accessibilityDescription: "Max")
+            let icon = OrbArt.image(pointSize: 18, style: .glyphTight, scale: 3)
+            icon.isTemplate = false
+            button.image = icon
             button.toolTip = "Max"
         }
         let menu = NSMenu()
@@ -183,46 +185,113 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Lightweight circular orb. Clicking opens the panel; dragging moves the orb.
+/// Animated circular Max orb. Clicking opens the panel; dragging moves the orb.
 final class OrbView: NSView {
     var onOpen: (() -> Void)?
     var phase: SessionPhase = .idle {
-        didSet { needsDisplay = true }
+        didSet {
+            if phase != oldValue { needsDisplay = true }
+        }
     }
     private var didDrag = false
+    private var timer: Timer?
+    private var lastTick: CFTimeInterval = 0
+    private var orbitDegrees: CGFloat = 0
+    private var pulseElapsed: CFTimeInterval = 0
 
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        let rect = bounds.insetBy(dx: 5, dy: 5)
-        let path = NSBezierPath(ovalIn: rect)
-        let accent = color(for: phase)
-        NSGradient(starting: accent, ending: NSColor.black.withAlphaComponent(0.82))?
-            .draw(in: path, angle: -90)
-        NSColor.white.withAlphaComponent(0.28).setStroke()
-        path.lineWidth = 1.5
-        path.stroke()
-
-        if let symbol = NSImage(systemSymbolName: "waveform", accessibilityDescription: "Max") {
-            let configuration = NSImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
-                .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
-            let image = symbol.withSymbolConfiguration(configuration) ?? symbol
-            let size = image.size
-            let origin = NSPoint(
-                x: bounds.midX - size.width / 2,
-                y: bounds.midY - size.height / 2
-            )
-            image.draw(at: origin, from: .zero, operation: .sourceOver, fraction: 1)
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil {
+            stopAnimating()
+        } else {
+            startAnimating()
         }
     }
 
-    private func color(for phase: SessionPhase) -> NSColor {
-        switch phase {
-        case .idle: return NSColor.systemBlue
-        case .listening: return NSColor.systemGreen
-        case .working: return NSColor.systemOrange
-        case .paused: return NSColor.systemGray
-        case .takenOver: return NSColor.systemRed
+    deinit {
+        timer?.invalidate()
+    }
+
+    private func startAnimating() {
+        guard timer == nil else { return }
+        lastTick = CACurrentMediaTime()
+        let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+            self?.tick()
         }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    private func stopAnimating() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    private func tick() {
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            if orbitDegrees != 0 || pulseElapsed != 0 {
+                orbitDegrees = 0
+                pulseElapsed = 0
+                needsDisplay = true
+            }
+            return
+        }
+        let now = CACurrentMediaTime()
+        let delta = min(max(now - lastTick, 0), 0.1)
+        lastTick = now
+        let speed = rotationSpeed
+        let amplitude = pulseAmplitude
+        guard speed > 0 || amplitude > 0 else { return }
+        if speed > 0 {
+            orbitDegrees = (orbitDegrees + CGFloat(speed * delta)).truncatingRemainder(dividingBy: 360)
+        }
+        if amplitude > 0 {
+            pulseElapsed += delta
+        }
+        needsDisplay = true
+    }
+
+    private var rotationSpeed: Double {
+        switch phase {
+        case .idle: return 16
+        case .listening: return 46
+        case .working: return 92
+        case .paused: return 0
+        case .takenOver: return 22
+        }
+    }
+
+    private var pulseAmplitude: CGFloat {
+        switch phase {
+        case .idle: return 0.022
+        case .listening: return 0.04
+        case .working: return 0.055
+        case .paused: return 0
+        case .takenOver: return 0.025
+        }
+    }
+
+    private var pulsePeriod: Double {
+        switch phase {
+        case .idle: return 2.8
+        case .listening: return 2.0
+        case .working: return 1.2
+        case .paused: return 2.0
+        case .takenOver: return 2.4
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        let amplitude = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : pulseAmplitude
+        let pulse = 1 + amplitude * CGFloat(sin(pulseElapsed * 2 * .pi / pulsePeriod))
+        OrbArt.draw(
+            in: context,
+            rect: bounds,
+            style: .badge,
+            orbitDegrees: orbitDegrees,
+            pulse: pulse
+        )
     }
 
     override func mouseDown(with event: NSEvent) {

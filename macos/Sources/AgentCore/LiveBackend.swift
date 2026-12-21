@@ -54,7 +54,7 @@ public enum LiveEvent: Equatable, Sendable {
 }
 
 /// Swappable transport (Gemini Live WebSocket or a local text brain). The method set is frozen
-/// in M0.1; implementations arrive with M3.
+/// in M0.1; `GeminiLiveTransport` is the live implementation and tests use small fakes.
 public protocol LiveBackend: AnyObject, Sendable {
     /// Events arrive on this stream until `close()`.
     var events: AsyncStream<LiveEvent> { get }

@@ -25,9 +25,11 @@ struct PanelView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Image(systemName: "waveform.circle.fill")
-                .font(.system(size: 22))
-                .foregroundStyle(.tint)
+            Image(nsImage: BrandIcon.app)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 24, height: 24)
+                .accessibilityLabel("Max")
             VStack(alignment: .leading, spacing: 1) {
                 Text("Max")
                     .font(.headline)
@@ -171,6 +173,18 @@ struct PanelView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                 }
+                if !model.userDraft.isEmpty {
+                    Text("You: \(model.userDraft)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if !model.assistantDraft.isEmpty {
+                    Text("Max: \(model.assistantDraft)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             .padding(8)
         }
@@ -196,9 +210,41 @@ struct PanelView: View {
 
 struct SettingsView: View {
     @ObservedObject var model: AppModel
+    @State private var keyDraft: String = ""
+    @State private var keyMessage: String?
+    @State private var keyIsError = false
 
     var body: some View {
         Form {
+            Section("Model connection") {
+                HStack(spacing: 8) {
+                    SecureField("Service API key", text: $keyDraft)
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit { saveKey() }
+                    Button("Save") { saveKey() }
+                        .disabled(keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                HStack {
+                    Label(
+                        model.modelConfigured ? "Key stored in Keychain" : "No key configured",
+                        systemImage: model.modelConfigured ? "key.fill" : "key"
+                    )
+                    .foregroundStyle(model.modelConfigured ? .primary : .secondary)
+                    Spacer()
+                    if model.modelConfigured {
+                        Button("Remove") { removeKey() }
+                    }
+                }
+                if let keyMessage {
+                    Text(keyMessage)
+                        .font(.caption)
+                        .foregroundStyle(keyIsError ? .red : .secondary)
+                }
+                Text("Used only in the request header for the live voice model. Stored in the macOS Keychain, never in preferences or logs.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Permissions") {
                 permissionRow(
                     title: "Accessibility",
@@ -218,7 +264,7 @@ struct SettingsView: View {
                 )
                 permissionRow(
                     title: "Microphone",
-                    detail: "Live voice arrives in M3. Text works without it.",
+                    detail: "Used for live voice sessions. Typed goals work without it.",
                     granted: model.permissions.microphone,
                     requestTitle: "Request",
                     request: { model.requestMicrophone() },
@@ -274,6 +320,22 @@ struct SettingsView: View {
             }
 
             Section("Voice") {
+                Picker(
+                    "Voice",
+                    selection: Binding(
+                        get: { model.preferences.voiceName ?? "" },
+                        set: { value in
+                            model.updatePreferences { prefs in
+                                prefs.voiceName = value.isEmpty ? nil : value
+                            }
+                        }
+                    )
+                ) {
+                    Text("Default (Kiara)").tag("")
+                    ForEach(DesktopVoice.all, id: \.name) { voice in
+                        Text(voice.name).tag(voice.name)
+                    }
+                }
                 HStack {
                     Text("Gain")
                     Slider(
@@ -364,6 +426,24 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding(.vertical, 4)
+    }
+
+    private func saveKey() {
+        if let error = model.saveModelKey(keyDraft) {
+            keyMessage = error
+            keyIsError = true
+        } else {
+            keyDraft = ""
+            keyMessage = "Saved in Keychain."
+            keyIsError = false
+        }
+    }
+
+    private func removeKey() {
+        model.clearModelKey()
+        keyDraft = ""
+        keyMessage = model.modelConfigured ? "Could not remove the key." : "Removed from Keychain."
+        keyIsError = model.modelConfigured
     }
 
     private func permissionRow(
