@@ -1,0 +1,59 @@
+{
+  "setup": {
+    "model": "models/gemini-live-1",
+    "generationConfig": {
+      "responseModalities": [
+        "AUDIO"
+      ],
+      "mediaResolution": "MEDIA_RESOLUTION_MEDIUM",
+      "thinkingConfig": {
+        "thinkingLevel": "MINIMAL"
+      },
+      "speechConfig": {
+        "voiceConfig": {
+          "prebuiltVoiceConfig": {
+            "voiceName": "Fola"
+          }
+        }
+      }
+    },
+    "systemInstruction": {
+      "parts": [
+        {
+          "text": "You are Max, a voice assistant. Keep replies to one short sentence."
+        }
+      ]
+    },
+    "tools": [
+      {
+        "functionDeclarations": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city.",
+            "behavior": "BLOCKING",
+            "parameters": {
+              "type": "OBJECT",
+              "properties": {
+                "city": {
+                  "type": "STRING"
+                }
+              },
+              "required": [
+                "city"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "contextWindowCompression": {
+      "triggerTokens": 104857,
+      "slidingWindow": {
+        "targetTokens": 52428
+      }
+    },
+    "sessionResumption": {},
+    "inputAudioTranscription": {},
+    "outputAudioTranscription": {}
+  }
+}

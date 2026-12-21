@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maxos.app/contracts/observation.schema.json",
+  "title": "Observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "generation",
+    "observedAt",
+    "scope",
+    "elements",
+    "secure",
+    "truncated"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "observedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "scope": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope"],
+          "properties": {
+            "scope": { "const": "focused_window" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "window_ref"],
+          "properties": {
+            "scope": { "const": "window" },
+            "window_ref": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "bundle_id"],
+          "properties": {
+            "scope": { "const": "application" },
+            "bundle_id": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "context", "tab"],
+          "properties": {
+            "scope": { "const": "browser_tab" },
+            "context": { "type": "string" },
+            "tab": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "context"],
+          "properties": {
+            "scope": { "const": "browser_context" },
+            "context": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope"],
+          "properties": {
+            "scope": { "const": "entire_desktop" }
+          }
+        }
+      ]
+    },
+    "focusedWindow": { "$ref": "#/$defs/windowIdentity" },
+    "window": { "$ref": "#/$defs/windowIdentity" },
+    "elements": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/element" }
+    },
+    "secure": { "type": "boolean" },
+    "truncated": { "type": "boolean" },
+    "text": { "type": ["string", "null"] },
+    "screenshot": { "type": ["object", "null"] },
+    "apps": { "type": ["array", "null"] }
+  },
+  "$defs": {
+    "rect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 }
+      }
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["displayID", "originX", "originY", "width", "height", "scale", "rotationQuarterTurns"],
+      "properties": {
+        "displayID": { "type": "integer" },
+        "originX": { "type": "number" },
+        "originY": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "scale": { "type": "number", "exclusiveMinimum": 0 },
+        "rotationQuarterTurns": { "type": "integer", "minimum": 0, "maximum": 3 }
+      }
+    },
+    "browserIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["context", "tab", "origin"],
+      "properties": {
+        "context": { "type": "string" },
+        "tab": { "type": "string" },
+        "frame": { "type": ["string", "null"] },
+        "origin": { "type": "string" }
+      }
+    },
+    "windowIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "bundleID", "pid", "token", "title", "bounds", "display", "minimized"],
+      "properties": {
+        "ref": { "type": "string" },
+        "bundleID": { "type": "string" },
+        "pid": { "type": "integer" },
+        "token": { "type": "string" },
+        "title": { "type": "string" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "display": { "$ref": "#/$defs/display" },
+        "minimized": { "type": "boolean" },
+        "documentID": { "type": ["string", "null"] },
+        "browser": { "anyOf": [{ "$ref": "#/$defs/browserIdentity" }, { "type": "null" }] }
+      }
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "role", "enabled", "focused", "selected", "secure", "bounds", "actions", "ancestry"],
+      "properties": {
+        "ref": { "type": "string" },
+        "role": { "type": "string" },
+        "identifier": { "type": ["string", "null"] },
+        "label": { "type": ["string", "null"] },
+        "value": { "type": ["string", "null"] },
+        "enabled": { "type": "boolean" },
+        "focused": { "type": "boolean" },
+        "selected": { "type": "boolean" },
+        "secure": { "type": "boolean" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "actions": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "ancestry": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role"],
+            "properties": {
+              "role": { "type": "string" },
+              "label": { "type": ["string", "null"] },
+              "identifier": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "serverContent": {
+    "turnComplete": true
+  },
+  "usageMetadata": {
+    "promptTokenCount": 356,
+    "responseTokenCount": 107,
+    "totalTokenCount": 597,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 356
+      }
+    ],
+    "responseTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 13
+      },
+      {
+        "modality": "AUDIO",
+        "tokenCount": 94
+      }
+    ],
+    "thoughtsTokenCount": 134
+  }
+}

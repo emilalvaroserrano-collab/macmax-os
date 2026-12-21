@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Max OS</string>
+
+    <!-- Disclosure and legal: the only places that may name the provider. BrandTest checks this. -->
+    <string name="accessibility_description">Lets Max read the screen and tap, type and scroll for you during a text or voice session you start. Your messages, voice, custom instructions and the screen content Max reads are processed by Google\'s Gemini API. Banking, wallet and health apps are never read.</string>
+    <string name="disclosure_provider">Your messages, voice, custom instructions and the screen content Max reads are processed by Google\'s Gemini API.</string>
+    <string name="disclosure_when">Type without a microphone. Voice starts after you tap the orb, say the wake word if you turned it on, or when something you scheduled starts. A conversation ends when you say goodbye or after two idle minutes. Connected sessions can use quota even in silence. The wake word itself is heard on this phone only.</string>
+    <string name="disclosure_screen">If you turn on phone control, text from the screens Max works on is sent too, with single screenshots when Max needs to look. The camera or a live view of the screen is sent only with your approval for up to five minutes. What Max reads for you, such as notifications or your calendar, and your Max notes are sent the same way. Max doesn\'t read banking, wallet or health apps it recognizes.</string>
+    <string name="disclosure_key">Max uses your own service key, from Google AI Studio. It is stored encrypted on this phone. With a free-tier key, Google may use your data to improve its products; a paid-tier key avoids that. Charges go to your Google account.</string>
+    <string name="legal_fonts">Space Grotesk, Inter and JetBrains Mono are used under the SIL Open Font License 1.1. The license texts are included in this app.</string>
+</resources>

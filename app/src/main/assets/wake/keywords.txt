@@ -1,0 +1,7 @@
+▁HE Y ▁MA X :1.0 #0.1 @HEY_MAX
+▁HE Y ▁MA X I E :1.0 #0.1 @HEY_MAXIE
+▁MA X I E :1.0 #0.1 @MAXIE
+▁MA X :1.0 #0.05 @MAX
+
+▁MA X ▁S T O P :1.0 #0.1 @MAX_STOP
+▁S T O P ▁MA X :1.0 #0.1 @MAX_STOP

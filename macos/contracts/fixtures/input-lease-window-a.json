@@ -1,0 +1,31 @@
+{
+  "leaseID": "lease-1",
+  "taskID": "task-1",
+  "revision": 1,
+  "generation": 1,
+  "observationID": "obs-a",
+  "bundleID": "com.apple.TextEdit",
+  "pid": 4242,
+  "windowToken": "com.apple.TextEdit:4242:doc-a",
+  "windowRef": "win|4242|doc-a",
+  "windowBounds": {
+    "x": 100,
+    "y": 100,
+    "width": 700,
+    "height": 500
+  },
+  "displayTransform": {
+    "displayID": 1,
+    "originX": 0,
+    "originY": 0,
+    "width": 1512,
+    "height": 982,
+    "scale": 2,
+    "rotationQuarterTurns": 0
+  },
+  "targetRef": "obs-a#0",
+  "targetFingerprint": "axtextfield|name|name|axwindow:draft a:",
+  "documentID": "doc-a",
+  "issuedAt": "2026-12-21T10:00:00Z",
+  "invalidated": false
+}

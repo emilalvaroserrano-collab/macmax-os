@@ -1,0 +1,86 @@
+{
+  "id": "obs-a",
+  "generation": 1,
+  "observedAt": "2026-12-21T10:00:00Z",
+  "scope": {
+    "scope": "window",
+    "window_ref": "win|4242|doc-a"
+  },
+  "focusedWindow": {
+    "ref": "win|4242|doc-a",
+    "bundleID": "com.apple.TextEdit",
+    "pid": 4242,
+    "token": "com.apple.TextEdit:4242:doc-a",
+    "title": "Draft A",
+    "bounds": {
+      "x": 100,
+      "y": 100,
+      "width": 700,
+      "height": 500
+    },
+    "display": {
+      "displayID": 1,
+      "originX": 0,
+      "originY": 0,
+      "width": 1512,
+      "height": 982,
+      "scale": 2,
+      "rotationQuarterTurns": 0
+    },
+    "minimized": false,
+    "documentID": "doc-a"
+  },
+  "window": {
+    "ref": "win|4242|doc-a",
+    "bundleID": "com.apple.TextEdit",
+    "pid": 4242,
+    "token": "com.apple.TextEdit:4242:doc-a",
+    "title": "Draft A",
+    "bounds": {
+      "x": 100,
+      "y": 100,
+      "width": 700,
+      "height": 500
+    },
+    "display": {
+      "displayID": 1,
+      "originX": 0,
+      "originY": 0,
+      "width": 1512,
+      "height": 982,
+      "scale": 2,
+      "rotationQuarterTurns": 0
+    },
+    "minimized": false,
+    "documentID": "doc-a"
+  },
+  "elements": [
+    {
+      "ref": "obs-a#0",
+      "role": "AXTextField",
+      "identifier": "name",
+      "label": "Name",
+      "value": "",
+      "enabled": true,
+      "focused": true,
+      "selected": false,
+      "secure": false,
+      "bounds": {
+        "x": 140,
+        "y": 160,
+        "width": 240,
+        "height": 24
+      },
+      "actions": ["AXConfirm"],
+      "ancestry": [
+        {
+          "role": "AXWindow",
+          "label": "Draft A"
+        }
+      ]
+    }
+  ],
+  "secure": false,
+  "truncated": false,
+  "text": "WINDOW com.apple.TextEdit \"Draft A\" 700x500\nobs-a#0 AXTextField \"Name\" foc"
+}

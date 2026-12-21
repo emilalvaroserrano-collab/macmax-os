@@ -1,0 +1,9 @@
+{
+  "status": "failed",
+  "summary": "The save may have completed but could not be verified.",
+  "data": {
+    "reason": "save_unverified",
+    "uncertain": true,
+    "reconcile": true
+  }
+}

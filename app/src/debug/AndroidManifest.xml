@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Only adb shell holds DUMP, so other apps can't drive the phone through this. -->
+        <receiver
+            android:name=".debug.ToolReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.maxos.app.TOOL" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

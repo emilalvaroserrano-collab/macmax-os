@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maxos.app/contracts/tool-manifest.schema.json",
+  "title": "ToolManifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "source", "sourceCommit", "sourceDeclarationCount", "tools"],
+  "properties": {
+    "version": { "type": "integer" },
+    "source": { "type": "string" },
+    "sourceCommit": { "type": "string" },
+    "sourceDeclarationCount": { "type": "integer", "minimum": 0 },
+    "note": { "type": "string" },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sourceName", "disposition", "permission", "risk", "enabled"],
+        "properties": {
+          "sourceName": { "type": "string" },
+          "disposition": {
+            "type": "string",
+            "enum": ["port", "adapt", "replace", "new", "defer", "exclude", "retire"]
+          },
+          "macName": { "type": ["string", "null"] },
+          "handler": { "type": ["string", "null"] },
+          "permission": { "type": "string" },
+          "risk": { "type": "string" },
+          "testID": { "type": ["string", "null"] },
+          "enabled": { "type": "boolean" },
+          "macSchema": { "type": ["string", "null"] },
+          "note": { "type": ["string", "null"] }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "disposition": { "enum": ["defer", "exclude", "retire"] }
+              }
+            },
+            "then": {
+              "properties": {
+                "enabled": { "const": false }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "enabled": { "const": true }
+              }
+            },
+            "then": {
+              "required": ["macName", "handler", "macSchema"],
+              "properties": {
+                "macName": { "type": "string", "minLength": 1 },
+                "handler": { "type": "string", "minLength": 1 },
+                "macSchema": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

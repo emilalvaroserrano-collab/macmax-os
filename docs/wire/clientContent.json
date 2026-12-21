@@ -1,0 +1,15 @@
+{
+  "clientContent": {
+    "turns": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "What is the weather in Manila right now? Call the get_weather tool."
+          }
+        ]
+      }
+    ],
+    "turnComplete": true
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maxos.app/contracts/tool-result.schema.json",
+  "title": "ToolResult",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "summary"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["done", "needs_confirmation", "in_progress", "failed", "cancelled", "blocked"]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "data": {},
+    "screen_after": {
+      "type": "string"
+    },
+    "now": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

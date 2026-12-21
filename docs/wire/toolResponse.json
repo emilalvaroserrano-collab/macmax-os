@@ -1,0 +1,17 @@
+{
+  "toolResponse": {
+    "functionResponses": [
+      {
+        "id": "fc_17387811893494281372",
+        "name": "get_weather",
+        "response": {
+          "result": {
+            "city": "Manila",
+            "temperatureC": 29,
+            "condition": "humid and cloudy"
+          }
+        }
+      }
+    ]
+  }
+}

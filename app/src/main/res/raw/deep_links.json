@@ -1,0 +1,10 @@
+[
+  {"packageName":"com.google.android.youtube","opens":"Search","template":"https://www.youtube.com/results?search_query={query}"},
+  {"packageName":"com.google.android.youtube","opens":"Subscriptions","template":"https://www.youtube.com/feed/subscriptions"},
+  {"packageName":"com.google.android.apps.maps","opens":"Search","template":"https://www.google.com/maps/search/?api=1&query={query}"},
+  {"packageName":"com.android.vending","opens":"Search","template":"market://search?q={query}&c=apps"},
+  {"packageName":"com.spotify.music","opens":"Search","template":"spotify:search:{query}"},
+  {"packageName":"com.shopee.ph","opens":"Search","template":"https://shopee.ph/search?keyword={query}"},
+  {"packageName":"com.lazada.android","opens":"Search","template":"https://www.lazada.com.ph/catalog/?q={query}"},
+  {"packageName":"com.google.android.gm","opens":"Inbox","template":"https://mail.google.com/mail/u/0/#inbox"}
+]

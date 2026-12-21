@@ -1,0 +1,15 @@
+{
+  "serverContent": {
+    "modelTurn": {
+      "parts": [
+        {
+          "inlineData": {
+            "mimeType": "audio/pcm;rate=24000",
+            "data": "<base64, 28160 chars>"
+          }
+        }
+      ],
+      "role": "model"
+    }
+  }
+}

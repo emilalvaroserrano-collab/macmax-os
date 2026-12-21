@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maxos.app/contracts/input-lease.schema.json",
+  "title": "InputLease",
+  "description": "Authority to send input to exactly one window/document/target from one observation. Revalidated after suspension and before every input event.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "leaseID",
+    "taskID",
+    "revision",
+    "generation",
+    "observationID",
+    "bundleID",
+    "pid",
+    "windowToken",
+    "windowRef",
+    "windowBounds",
+    "displayTransform",
+    "issuedAt",
+    "invalidated"
+  ],
+  "properties": {
+    "leaseID": { "type": "string" },
+    "taskID": { "type": "string" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "generation": { "type": "integer", "minimum": 0 },
+    "observationID": { "type": "string" },
+    "bundleID": { "type": "string" },
+    "pid": { "type": "integer" },
+    "windowToken": { "type": "string" },
+    "windowRef": { "type": "string" },
+    "windowBounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 }
+      }
+    },
+    "displayTransform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["displayID", "originX", "originY", "width", "height", "scale", "rotationQuarterTurns"],
+      "properties": {
+        "displayID": { "type": "integer" },
+        "originX": { "type": "number" },
+        "originY": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "scale": { "type": "number", "exclusiveMinimum": 0 },
+        "rotationQuarterTurns": { "type": "integer", "minimum": 0, "maximum": 3 }
+      }
+    },
+    "targetRef": { "type": ["string", "null"] },
+    "targetFingerprint": { "type": ["string", "null"] },
+    "documentID": { "type": ["string", "null"] },
+    "browser": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["context", "tab", "origin"],
+          "properties": {
+            "context": { "type": "string" },
+            "tab": { "type": "string" },
+            "frame": { "type": ["string", "null"] },
+            "origin": { "type": "string" }
+          }
+        },
+        { "type": "null" }
+      ]
+    },
+    "issuedAt": { "type": "string", "format": "date-time" },
+    "invalidated": { "type": "boolean" }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "status": "failed",
+  "summary": "Focus moved to another window.",
+  "data": {
+    "reason": "stale_target",
+    "lease_reason": "focus_changed",
+    "fresh_generation": 2,
+    "fresh_observation": "WINDOW com.apple.TextEdit \"Draft B\" 700x500"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "call-1",
+  "name": "inspect",
+  "args": {
+    "window_ref": "win|4242|doc-a"
+  }
+}
